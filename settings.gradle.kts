@@ -1,5 +1,4 @@
 rootProject.name = "thomas-service-management"
-val projectName = "T.H.O.M.A.S. Service Management"
 
 pluginManagement {
     repositories {
@@ -17,6 +16,11 @@ pluginManagement {
 }
 
 dependencyResolutionManagement {
+    versionCatalogs {
+        create("avro") {
+            from(files("gradle/avro.versions.toml"))
+        }
+    }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         mavenCentral()
@@ -40,6 +44,6 @@ buildCache {
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
-include("management-data")
 include("management-domain")
-include("management-model")
+include("management-entity")
+include("management-resource")

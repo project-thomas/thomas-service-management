@@ -18,7 +18,8 @@ kotlin {
 
 dependencies {
 
-    implementation(projects.managementData)
+    implementation(projects.managementEntity)
+    implementation(projects.managementResource)
 
     aspect(libs.thomas.lib.core)
     aspect(libs.aspectj.weaver)

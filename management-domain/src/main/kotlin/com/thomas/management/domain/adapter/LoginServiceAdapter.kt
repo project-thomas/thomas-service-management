@@ -1,0 +1,74 @@
+package com.thomas.management.domain.adapter
+
+import com.thomas.management.domain.LoginService
+import com.thomas.management.domain.crypt.Hasher
+import com.thomas.management.domain.crypt.Tokenizer
+import com.thomas.management.domain.exception.InactiveUserException
+import com.thomas.management.domain.exception.InvalidCredentialException
+import com.thomas.management.domain.exception.InvalidRefreshTokenException
+import com.thomas.management.domain.model.data.RefreshTokenData
+import com.thomas.management.domain.model.mapper.toSecurityUser
+import com.thomas.management.entity.data.UserCompleteEntity
+import com.thomas.management.entity.repository.UserRepository
+import com.thomas.management.resource.request.LoginRequest
+import com.thomas.management.resource.request.RefreshTokenRequest
+import com.thomas.management.resource.response.AccessTokenResponse
+import kotlinx.coroutines.coroutineScope
+
+
+class LoginServiceAdapter(
+    private val hasher: Hasher,
+    private val tokenizer: Tokenizer,
+    private val userRepository: UserRepository,
+) : LoginService {
+
+    override suspend fun login(
+        request: LoginRequest,
+    ): AccessTokenResponse = userRepository.findByUsername(request.username)
+        ?.isValidUser(request.password)
+        ?.toAccessTokenResponse()
+        ?: throw InvalidCredentialException()
+
+    override suspend fun refresh(
+        request: RefreshTokenRequest,
+    ): AccessTokenResponse = request.let {
+        tokenizer.refreshTokenData(it)
+    }.toUserCompleteEntity()
+        ?.isValidUser()
+        ?.toAccessTokenResponse()
+        ?: throw InvalidRefreshTokenException()
+
+    private suspend fun RefreshTokenData.toUserCompleteEntity() = userRepository.findByUsername(this.securityUsername)
+
+    private suspend fun UserCompleteEntity.toAccessTokenResponse() = coroutineScope {
+        val user = this@toAccessTokenResponse.toSecurityUser()
+        AccessTokenResponse(
+            accessToken = tokenizer.generateAccessToken(user),
+            refreshToken = tokenizer.generateRefreshToken(user),
+            accessDuration = tokenizer.accessTokenDuration(),
+            refreshDuration = tokenizer.refreshTokenDuration(),
+        )
+    }
+
+    private suspend fun UserCompleteEntity.isValidUser(
+        password: String
+    ): UserCompleteEntity = this.isValidPassword(password).isValidUser()
+
+    private fun UserCompleteEntity.isValidUser(): UserCompleteEntity =
+        this.isUserActive()
+
+    private suspend fun UserCompleteEntity.isValidPassword(
+        password: String
+    ): UserCompleteEntity = this.apply {
+        (this.passwordHash == hasher.hash(password, this.passwordSalt)).takeIf { !it }?.let {
+            throw InvalidCredentialException()
+        }
+    }
+
+    private fun UserCompleteEntity.isUserActive(): UserCompleteEntity = this.apply {
+        this.isActive.takeIf { !it }?.let {
+            throw InactiveUserException()
+        }
+    }
+
+}

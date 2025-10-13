@@ -1,0 +1,18 @@
+[versions]
+gradle-avro-plugin = "0.0.12"
+
+kafka-apache-avro = "1.12.0"
+
+[plugins]
+gradle-avro-plugin = { id = "io.github.androa.gradle.plugin.avro", version.ref = "gradle-avro-plugin" }
+
+[libraries]
+apache-avro-core = { module = "org.apache.avro:avro", version.ref = "kafka-apache-avro" }
+apache-avro-compiler = { module = "org.apache.avro:avro-compiler", version.ref = "kafka-apache-avro" }
+
+[bundles]
+avro-all = [
+    "apache-avro-core",
+    "apache-avro-compiler",
+]
+
